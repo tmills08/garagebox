@@ -36,8 +36,12 @@ Next.js 16.5 with Cache Components on, and much of what you remember from Next 1
   (acts as the user, so row-level security applies). Writes happen in Server Actions.
 - **Saving a log**: the `save_ownership` Postgres function (one transaction for the log and its
   problem tags). Deleting: `delete from ownerships` via the session client (RLS limits it to the owner).
-- **After a write**: call `updateTag()` for every affected tag (`cacheTags.modelYear(id)`,
-  `cacheTags.logs`, `cacheTags.profile(userId)`), then `redirect()` last, outside `try/catch`.
+- **After a write**: call `updateTag()` for every affected tag, then `redirect()` last, outside
+  `try/catch`. For logs, `tagsAfterLogChange({ modelYearId, modelId, userId })` in
+  `src/lib/cache-tags.ts` lists them (on an edit that changes the car, also the old car's tags).
+- **Cache tag contract** (so writes refresh the right pages): vehicle-page data is tagged
+  `modelYear(id)`; model-page data `model(id)`; anything listing or counting logs across the site
+  (home, browse, search, rankings) `logs`; a garage `profile(userId)`; the catalogue `catalogue`.
 - **Sign-in and sign-out** finish with a full page load (`window.location.assign(...)` on the
   client) rather than a client-side navigation, so no page kept in memory shows the old account.
 
@@ -49,7 +53,8 @@ Next.js 16.5 with Cache Components on, and much of what you remember from Next 1
 - `generateMetadata` may `await params` and call cached data functions.
 - Anything per-user (an "Edit" button only the owner sees) goes in its own small component
   inside `<Suspense>`, so the rest of the page stays cacheable.
-- Use `routes.*` from `src/lib/routes.ts` to build every internal link.
+- Use `routes.*` from `src/lib/routes.ts` to build every internal link. Query-string helpers
+  (`firstParam`, `safeNextPath` against open redirects) are in `src/lib/url.ts`.
 
 ## UI kit (reuse before writing new)
 
@@ -59,7 +64,9 @@ Next.js 16.5 with Cache Components on, and much of what you remember from Next 1
 - `src/components/`: `ui/button.tsx` (`Button`, `buttonClasses()` for links), `ui/form.tsx`
   (`Label`, `Input`, `Textarea`, `Select`, `Hint`, `FieldError`, `FormMessage`),
   `layout/container.tsx`, `star-rating.tsx`, `car-poster.tsx`, `avatar.tsx`, `vehicle-card.tsx`,
-  `review-card.tsx`, `problem-tags.tsx`, `section-heading.tsx`, `empty-state.tsx`.
+  `review-card.tsx` (each review has `id="log-<id>"` for links), `problem-tags.tsx`,
+  `section-heading.tsx`, `empty-state.tsx`, `owner-only.tsx` (`OwnerOnly`, `EditLogLink`: owner-only
+  controls that are safe in cached pages). Username rules: `src/lib/validation/username.ts`.
 - Look: dark, editorial, generous spacing. Page titles in `font-display`, section headings via
   `SectionHeading`, stars front and centre. Mobile first: check layouts at 375px wide.
 - Formatting helpers in `src/lib/format.ts` (dates by month, miles, ratings). They never read

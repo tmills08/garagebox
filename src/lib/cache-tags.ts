@@ -18,3 +18,21 @@ export const cacheTags = {
   /** The fixed list of problem tags. */
   problemTags: "problem-tags",
 } as const;
+
+/**
+ * Every tag to refresh after someone creates, edits or deletes a log of a car. Pages tag their
+ * data to match: vehicle pages use modelYear(id), model pages model(id), anything that lists or
+ * counts logs across the site uses `logs`, and garages use profile(userId).
+ */
+export function tagsAfterLogChange(change: {
+  modelYearId: number;
+  modelId: number;
+  userId: string;
+}): string[] {
+  return [
+    cacheTags.modelYear(change.modelYearId),
+    cacheTags.model(change.modelId),
+    cacheTags.logs,
+    cacheTags.profile(change.userId),
+  ];
+}

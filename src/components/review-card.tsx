@@ -44,7 +44,7 @@ export function ReviewCard({
   const driven = milesDriven(log.mileageStart, log.mileageEnd);
 
   return (
-    <article className={cn("flex gap-4 sm:gap-5", className)}>
+    <article id={`log-${log.id}`} className={cn("flex scroll-mt-24 gap-4 sm:gap-5", className)}>
       {showVehicle && (
         <Link
           href={routes.vehicle(vehicle)}
@@ -119,7 +119,7 @@ export function ReviewCard({
 
         <ProblemTagList problems={log.problems} className="mt-3" />
 
-        {actions && <div className="mt-3 flex items-center gap-2">{actions}</div>}
+        {actions && <div className="mt-3 flex items-center gap-2 empty:hidden">{actions}</div>}
       </div>
     </article>
   );
