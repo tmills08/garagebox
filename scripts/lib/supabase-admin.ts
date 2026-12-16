@@ -15,9 +15,7 @@ function required(name: string, ...fallbacks: string[]): string {
     if (value) return value;
   }
   const names = [name, ...fallbacks].join(" or ");
-  console.error(
-    `\n✖ Missing ${names}. Add it to .env.local (see .env.example and the README).\n`,
-  );
+  console.error(`\n✖ Missing ${names}. Add it to .env.local (see .env.example and the README).\n`);
   process.exit(1);
 }
 
@@ -28,10 +26,7 @@ function required(name: string, ...fallbacks: string[]): string {
 export function createAdminClient() {
   loadEnv();
   const url = required("NEXT_PUBLIC_SUPABASE_URL");
-  const secretKey = required(
-    "SUPABASE_SECRET_KEY",
-    "SUPABASE_SERVICE_ROLE_KEY",
-  );
+  const secretKey = required("SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY");
   return createClient<Database>(url, secretKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -76,7 +71,6 @@ export function slugify(value: string): string {
 /** Splits an array into chunks, e.g. to insert 1,000 rows per request. */
 export function chunk<T>(items: T[], size: number): T[][] {
   const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size)
-    out.push(items.slice(i, i + size));
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
   return out;
 }

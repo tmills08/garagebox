@@ -1,26 +1,64 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Garagebox design tokens. Tailwind turns each --color-* into utilities such as
+ * bg-ink-900, text-ink-300, border-ink-700, text-accent.
+ */
+@theme {
+  /* "Ink": the dark neutrals the whole UI is built from (950 = darkest). */
+  --color-ink-950: #0a0b0d;
+  --color-ink-900: #101216;
+  --color-ink-850: #15181d;
+  --color-ink-800: #1b1f26;
+  --color-ink-700: #262b34;
+  --color-ink-600: #363c48;
+  --color-ink-500: #4d5462;
+  --color-ink-400: #7c8493;
+  --color-ink-300: #a4abb7;
+  --color-ink-200: #cbd0d7;
+  --color-ink-100: #e7e5e0;
+  --color-ink-50: #f5f2eb;
+
+  /* Amber accent: star ratings, primary buttons, focus rings. */
+  --color-accent: #f4a93b;
+  --color-accent-strong: #ffc066;
+  --color-accent-ink: #1c1304;
+
+  --color-danger: #f07167;
+  --color-success: #5ccf8f;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-ink-950);
+  }
+
+  body {
+    background-color: var(--color-ink-950);
+    color: var(--color-ink-100);
+    font-family: var(--font-sans);
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--color-accent) 35%, transparent);
+    color: var(--color-ink-50);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Big outlined numbers behind the car artwork on vehicle pages. */
+@utility text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in oklab, var(--color-ink-50) 22%, transparent);
 }

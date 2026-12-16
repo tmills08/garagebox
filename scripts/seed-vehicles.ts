@@ -22,18 +22,8 @@ import {
   VAN_MODELS,
   VEHICLE_TYPES,
 } from "./data/vehicle-config";
-import {
-  chunk,
-  createAdminClient,
-  parseArgs,
-  slugify,
-} from "./lib/supabase-admin";
-import {
-  mapWithConcurrency,
-  vpicGet,
-  type VpicMake,
-  type VpicModel,
-} from "./lib/vpic";
+import { chunk, createAdminClient, parseArgs, slugify } from "./lib/supabase-admin";
+import { mapWithConcurrency, vpicGet, type VpicMake, type VpicModel } from "./lib/vpic";
 
 const CONCURRENCY = 6;
 
@@ -96,18 +86,12 @@ async function main() {
   const dryRun = args["dry-run"] === true;
   const prune = args.prune === true;
 
-  if (
-    !Number.isInteger(firstYear) ||
-    !Number.isInteger(lastYear) ||
-    firstYear > lastYear
-  ) {
+  if (!Number.isInteger(firstYear) || !Number.isInteger(lastYear) || firstYear > lastYear) {
     fail(`Invalid year range: --from ${args.from} --to ${args.to}`);
   }
 
   const wanted =
-    typeof args.makes === "string"
-      ? new Set(args.makes.split(",").map((m) => slugify(m)))
-      : null;
+    typeof args.makes === "string" ? new Set(args.makes.split(",").map((m) => slugify(m))) : null;
   const makes: MakeDraft[] = MAKES.map((m) => ({
     ...m,
     slug: slugify(m.name),
@@ -131,10 +115,7 @@ async function main() {
     if (!makeIdByName.has(name)) makeIdByName.set(name, m.Make_ID);
   }
 
-  const years = Array.from(
-    { length: lastYear - firstYear + 1 },
-    (_, i) => firstYear + i,
-  );
+  const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i);
   const models = new Map<string, ModelDraft>();
   const failures: string[] = [];
   let excluded = 0;
@@ -142,9 +123,7 @@ async function main() {
   for (const make of makes) {
     const makeId = makeIdByName.get(make.vpic.toUpperCase());
     if (!makeId) {
-      console.warn(
-        `  ⚠ ${make.name}: no vPIC make called "${make.vpic}", skipped`,
-      );
+      console.warn(`  ⚠ ${make.name}: no vPIC make called "${make.vpic}", skipped`);
       continue;
     }
     make.nhtsaMakeId = makeId;
@@ -161,9 +140,7 @@ async function main() {
           { refresh },
         );
       } catch (error) {
-        failures.push(
-          `${make.name} ${year} ${type.vpic}: ${(error as Error).message}`,
-        );
+        failures.push(`${make.name} ${year} ${type.vpic}: ${(error as Error).message}`);
         return;
       }
       for (const row of rows) {
@@ -187,10 +164,7 @@ async function main() {
           models.set(key, draft);
         }
         draft.years.add(year);
-        draft.typeCounts.set(
-          type.garagebox,
-          (draft.typeCounts.get(type.garagebox) ?? 0) + 1,
-        );
+        draft.typeCounts.set(type.garagebox, (draft.typeCounts.get(type.garagebox) ?? 0) + 1);
         if (year > draft.nameYear) {
           draft.name = name;
           draft.nameYear = year;
@@ -199,17 +173,12 @@ async function main() {
       }
     });
 
-    const count = [...models.values()].filter(
-      (d) => d.makeSlug === make.slug,
-    ).length;
-    console.log(
-      `  ✓ ${make.name.padEnd(14)} ${String(count).padStart(3)} models`,
-    );
+    const count = [...models.values()].filter((d) => d.makeSlug === make.slug).length;
+    console.log(`  ✓ ${make.name.padEnd(14)} ${String(count).padStart(3)} models`);
   }
 
   const modelDrafts = [...models.values()].sort(
-    (a, b) =>
-      a.makeSlug.localeCompare(b.makeSlug) || a.name.localeCompare(b.name),
+    (a, b) => a.makeSlug.localeCompare(b.makeSlug) || a.name.localeCompare(b.name),
   );
   const modelYearCount = modelDrafts.reduce((sum, d) => sum + d.years.size, 0);
 
@@ -236,9 +205,7 @@ async function main() {
   );
 
   if (dryRun || !supabase) {
-    console.log(
-      "Dry run: nothing written. Summary in scripts/.cache/vehicles-summary.json",
-    );
+    console.log("Dry run: nothing written. Summary in scripts/.cache/vehicles-summary.json");
     reportFailures(failures);
     return;
   }
@@ -278,15 +245,12 @@ async function main() {
       .upsert(batch, { onConflict: "make_id,slug" })
       .select("id, make_id, slug");
     if (error) fail(`Saving models failed: ${error.message}`);
-    for (const row of data)
-      modelIdByKey.set(`${row.make_id}/${row.slug}`, row.id);
+    for (const row of data) modelIdByKey.set(`${row.make_id}/${row.slug}`, row.id);
   }
 
   // 3. Model-years (existing rows are left alone so their ids, and logs, stay put)
   const yearRows = modelDrafts.flatMap((d) => {
-    const modelId = modelIdByKey.get(
-      `${makeIdBySlug.get(d.makeSlug)}/${slugify(d.name)}`,
-    )!;
+    const modelId = modelIdByKey.get(`${makeIdBySlug.get(d.makeSlug)}/${slugify(d.name)}`)!;
     return [...d.years].sort().map((year) => ({ model_id: modelId, year }));
   });
   for (const batch of chunk(yearRows, 1000)) {
@@ -297,11 +261,7 @@ async function main() {
   }
 
   if (prune) {
-    await pruneModels(
-      supabase,
-      [...makeIdBySlug.values()],
-      new Set(modelIdByKey.values()),
-    );
+    await pruneModels(supabase, [...makeIdBySlug.values()], new Set(modelIdByKey.values()));
   }
 
   const seconds = ((Date.now() - started) / 1000).toFixed(0);
@@ -362,9 +322,7 @@ async function pruneModels(
 
 function reportFailures(failures: string[]) {
   if (failures.length === 0) return;
-  console.warn(
-    `\n⚠ ${failures.length} vPIC requests failed (re-run to retry just those):`,
-  );
+  console.warn(`\n⚠ ${failures.length} vPIC requests failed (re-run to retry just those):`);
   for (const f of failures.slice(0, 20)) console.warn(`  - ${f}`);
   if (failures.length > 20) console.warn(`  …and ${failures.length - 20} more`);
   process.exitCode = 1;

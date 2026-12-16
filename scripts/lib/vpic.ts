@@ -29,10 +29,7 @@ export async function vpicGet<T>(
   endpoint: string,
   options: { refresh?: boolean } = {},
 ): Promise<T[]> {
-  const cacheFile = path.join(
-    CACHE_DIR,
-    `${endpoint.replace(/[^a-z0-9]+/gi, "_")}.json`,
-  );
+  const cacheFile = path.join(CACHE_DIR, `${endpoint.replace(/[^a-z0-9]+/gi, "_")}.json`);
   if (!options.refresh) {
     try {
       return JSON.parse(await readFile(cacheFile, "utf8")) as T[];
@@ -68,8 +65,7 @@ export async function vpicGet<T>(
       await sleep(750 * 2 ** (attempt - 1)); // 0.75s, 1.5s, 3s, 6s…
     }
   }
-  const reason =
-    lastError instanceof Error ? lastError.message : String(lastError);
+  const reason = lastError instanceof Error ? lastError.message : String(lastError);
   throw new Error(`${url} failed: ${reason}`);
 }
 
@@ -87,8 +83,6 @@ export async function mapWithConcurrency<T, R>(
       results[index] = await fn(items[index], index);
     }
   }
-  await Promise.all(
-    Array.from({ length: Math.min(limit, items.length) }, worker),
-  );
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
   return results;
 }
