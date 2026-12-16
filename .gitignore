@@ -39,3 +39,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# supabase local CLI state
+supabase/.temp
+supabase/.branches
+supabase/.env
+
+# NHTSA API response cache (re-created by npm run seed:vehicles)
+scripts/.cache
+
+# Obsidian: per-device workspace state (the rest of docs/.obsidian is shared settings)
+docs/.obsidian/workspace*.json
+docs/.obsidian/cache
