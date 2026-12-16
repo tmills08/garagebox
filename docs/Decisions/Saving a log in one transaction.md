@@ -1,0 +1,19 @@
+---
+tags: [decision, database]
+---
+# Saving a log in one transaction
+
+**Problem:** a log is two things: the `ownerships` row *and* its rows in `ownership_problems`.
+Saving them with two separate requests risks a half-save (the log saved, the tags lost) if the
+second request fails.
+
+**Decision:** the app calls one database function, `save_ownership(...)`, which inserts or
+updates the log and replaces its problem tags inside a single **transaction**: everything
+succeeds or nothing does.
+
+**Still safe:** the function is `security invoker`, meaning it runs *as the signed-in user*, so
+the [[Architecture/Security|row-level security]] rules still apply. Trying to update someone
+else's log simply finds nothing ("Log not found").
+
+**Bonus:** it repeats the key checks (no future dates, can't own a 2014 car before 2013), so the
+rules hold even if a future mobile app forgets them.
