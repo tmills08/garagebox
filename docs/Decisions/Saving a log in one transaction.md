@@ -1,9 +1,10 @@
 ---
 tags: [decision, database]
 ---
+
 # Saving a log in one transaction
 
-**Problem:** a log is two things: the `ownerships` row *and* its rows in `ownership_problems`.
+**Problem:** a log is two things: the `ownerships` row _and_ its rows in `ownership_problems`.
 Saving them with two separate requests risks a half-save (the log saved, the tags lost) if the
 second request fails.
 
@@ -11,7 +12,7 @@ second request fails.
 updates the log and replaces its problem tags inside a single **transaction**: everything
 succeeds or nothing does.
 
-**Still safe:** the function is `security invoker`, meaning it runs *as the signed-in user*, so
+**Still safe:** the function is `security invoker`, meaning it runs _as the signed-in user_, so
 the [[Architecture/Security|row-level security]] rules still apply. Trying to update someone
 else's log simply finds nothing ("Log not found").
 

@@ -1,12 +1,14 @@
 ---
 tags: [decision, database, search]
 ---
+
 # Search in Postgres
 
 **Decision:** the search box calls one database function, `search_vehicles(query)`, instead of
 using a search service (Algolia, Elasticsearch…).
 
 **How it works:**
+
 1. Normalise: lower-case, drop punctuation → `"MX-5"` becomes `mx5`, so "mx5", "MX-5" and
    "mx 5" all work.
 2. A word that looks like a year (`2014`) becomes a year filter.

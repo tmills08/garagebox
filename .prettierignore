@@ -4,3 +4,4 @@ package-lock.json
 supabase/.temp
 scripts/.cache
 docs/.obsidian
+supabase/config.jsonc

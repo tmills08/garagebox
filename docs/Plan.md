@@ -1,6 +1,7 @@
 ---
 tags: [plan, v1]
 ---
+
 # Garagebox v1 plan
 
 > [!note] About this plan
@@ -10,11 +11,13 @@ tags: [plan, v1]
 > any decision below can be revisited. See [[Decisions/Index|Decisions]] for the reasoning.
 
 ## What v1 does
+
 1. **Auth**: sign up / log in with email + password or Google ([[Features/Auth]]).
 2. **Vehicle database**: makes → models → model-years, seeded from the NHTSA vPIC API
    ([[Features/Vehicle seed]]).
 3. **Search** with autocomplete by make / model / year ([[Features/Search and vehicle pages]]).
-4. **Vehicle page** (a model-year): average rating, number of owners, reviews.
+4. **Vehicle page** (a model-year): average rating, number of owners, reviews
+   ([[Features/Vehicle page]]).
 5. **Log an ownership**: dates, mileage, ½-star rating, review, problem tags ([[Features/Logging a car]]).
 6. **Profile** ("garage"): current and past cars plus reviews ([[Features/Profile and home]]).
 7. **Home**: recently logged cars and highest-rated model-years.
@@ -22,7 +25,16 @@ tags: [plan, v1]
 Not in v1 (but the schema leaves room): following, lists, comments/likes, running costs,
 UK DVLA/MOT lookup, payments. See "Room to grow" below.
 
+## Status
+
+All seven v1 features are built, each in its own commit (`git log --oneline` shows the order).
+Checked with: a TypeScript build with no errors, ESLint, `next build`, 35 database tests
+(`npx supabase test db`), and a scripted browser run that signs up, logs a car, edits it,
+renames the profile, signs out and back in, on desktop and phone widths.
+What's left for you: [[Manual steps]].
+
 ## Database schema
+
 Full detail: [[Architecture/Database schema]] · Security rules: [[Architecture/Security]]
 
 ```mermaid
@@ -77,6 +89,7 @@ erDiagram
 ```
 
 Key points:
+
 - People review a **model-year** (`2014 Mazda MX-5`), so `ownerships.model_year_id` points there.
 - An **ownership** is one log entry. Its star rating and written review live on the same row.
 - `model_years` stores its own stats (average rating, owner count…), recalculated by a database
@@ -85,6 +98,7 @@ Key points:
   profile and logs. Only the seed script can change the vehicle catalogue.
 
 ## Folder structure
+
 ```
 garagebox/
 ├─ docs/                      ← this Obsidian vault
@@ -112,6 +126,7 @@ garagebox/
 ```
 
 ## Build order (one commit or more per step)
+
 1. Scaffold Next.js + Tailwind, this plan, the vault.
 2. Database schema, security rules, database functions; tested with SQL as different users.
 3. Vehicle seed script (NHTSA vPIC).
@@ -121,12 +136,13 @@ garagebox/
 6. Integrate, test end-to-end in a real browser, write the README.
 
 ## Room to grow (designed in, not built)
-| Later feature | How it fits |
-|---|---|
-| Following users | `follows (follower_id, followee_id)` → both reference `profiles.id` |
-| Lists | `lists` + `list_items (list_id, model_year_id, position, note)` |
-| Comments / likes | `comments (ownership_id, …)`, `likes (ownership_id, user_id)` |
-| Running costs | `ownership_costs (ownership_id, date, category, amount)` |
+
+| Later feature        | How it fits                                                                        |
+| -------------------- | ---------------------------------------------------------------------------------- |
+| Following users      | `follows (follower_id, followee_id)` → both reference `profiles.id`                |
+| Lists                | `lists` + `list_items (list_id, model_year_id, position, note)`                    |
+| Comments / likes     | `comments (ownership_id, …)`, `likes (ownership_id, user_id)`                      |
+| Running costs        | `ownership_costs (ownership_id, date, category, amount)`                           |
 | UK DVLA / MOT lookup | a nullable `registration` on `ownerships`, or a `vehicles` table for physical cars |
-| Payments | `subscriptions (user_id, plan, status, …)` keyed by `profiles.id` |
-| Real photos | `image_url` columns already exist on `models` and `model_years` |
+| Payments             | `subscriptions (user_id, plan, status, …)` keyed by `profiles.id`                  |
+| Real photos          | `image_url` columns already exist on `models` and `model_years`                    |

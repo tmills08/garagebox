@@ -1,6 +1,7 @@
 ---
 tags: [decision, database]
 ---
+
 # Half-star ratings from 1 to 5
 
 **Decision:** ratings are 1, 1.5, 2 … 5, stored as `numeric(2,1)` with a check constraint
