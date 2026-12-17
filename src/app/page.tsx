@@ -1,25 +1,49 @@
-import { CarPoster } from "@/components/car-poster";
+import { Suspense } from "react";
+import { Hero } from "@/components/home/hero";
+import { RecentLogs, RecentLogsSkeleton } from "@/components/home/recent-logs";
+import { TopRated, TopRatedSkeleton } from "@/components/home/top-rated";
 import { Container } from "@/components/layout/container";
+import { SectionHeading } from "@/components/section-heading";
+import { routes } from "@/lib/routes";
 
-// PLACEHOLDER: the "Profile and home" feature replaces this page.
-const SAMPLES = [
-  { makeName: "Mazda", modelName: "MX-5", year: 2014, vehicleType: "car" },
-  { makeName: "Toyota", modelName: "RAV4", year: 2019, vehicleType: "suv" },
-  { makeName: "Ford", modelName: "F-150", year: 2011, vehicleType: "truck" },
-  { makeName: "Honda", modelName: "Odyssey", year: 2008, vehicleType: "van" },
-] as const;
-
+/**
+ * The home page. Everything on it is public and comes from `'use cache'` functions tagged
+ * `logs`, so Next.js prerenders the whole page and serves the same copy to everyone; saving or
+ * deleting a log anywhere refreshes it. (The header's account menu is the only per-visitor part,
+ * and the layout renders that inside its own <Suspense>.)
+ *
+ * The <Suspense> boundaries cost nothing while the cache is warm. They only matter when an entry
+ * has expired: the rest of the page can then be sent while that section is fetched again.
+ */
 export default function HomePage() {
   return (
-    <Container className="py-16">
-      <h1 className="max-w-3xl font-display text-5xl leading-[1.05] text-ink-50 sm:text-6xl">
-        Every car you&apos;ve owned, <em className="text-accent">honestly</em> reviewed.
-      </h1>
-      <div className="mt-12 grid grid-cols-2 gap-5 md:grid-cols-4">
-        {SAMPLES.map((car) => (
-          <CarPoster key={car.modelName} {...car} />
-        ))}
-      </div>
-    </Container>
+    <>
+      <Hero />
+
+      <Container className="space-y-20 pt-16 sm:space-y-24 sm:pt-20">
+        <section aria-labelledby="recently-logged">
+          <SectionHeading id="recently-logged" title="Recently logged" />
+          <Suspense fallback={<RecentLogsSkeleton />}>
+            <RecentLogs />
+          </Suspense>
+        </section>
+
+        <section aria-labelledby="highest-rated">
+          <SectionHeading
+            id="highest-rated"
+            title="Highest rated"
+            href={routes.browse()}
+            linkLabel="Browse all cars"
+          />
+          <p className="-mt-1 mb-8 max-w-2xl text-sm text-ink-400">
+            Weighted by how many ratings each model-year has, so one lone five-star review
+            can&apos;t top the chart.
+          </p>
+          <Suspense fallback={<TopRatedSkeleton />}>
+            <TopRated />
+          </Suspense>
+        </section>
+      </Container>
+    </>
   );
 }
