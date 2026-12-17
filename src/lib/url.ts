@@ -8,15 +8,29 @@ export function firstParam(value: ParamValue): string | undefined {
   return value ?? undefined;
 }
 
+/** A made-up origin to resolve paths against; only used to check where a path really leads. */
+const THIS_SITE = "http://garagebox.invalid";
+
 /**
  * Where to send someone after they sign in. Only paths on this site are allowed ("/log",
- * "/garage/mel"), never "//evil.com" or "https://evil.com": otherwise a crafted link could
- * bounce people from our login page to a look-alike site (an "open redirect").
+ * "/garage/mel"). Anything that would leave the site ("//evil.com", "https://evil.com") falls
+ * back to `fallback`; otherwise a crafted link could bounce people from our login page to a
+ * look-alike site (an "open redirect").
+ *
+ * The path is parsed the way a browser would parse it, because browsers quietly drop tabs and
+ * line breaks from URLs and treat "\" like "/": "/\t/evil.com" looks like a path but a browser
+ * reads it as "//evil.com". Checking the parsed result catches all of those tricks.
  */
 export function safeNextPath(value: ParamValue, fallback = "/"): string {
   const path = firstParam(value);
-  if (!path || !path.startsWith("/") || path.startsWith("//") || path.startsWith("/\\")) {
+  if (!path || !path.startsWith("/")) return fallback;
+
+  let url: URL;
+  try {
+    url = new URL(path, THIS_SITE);
+  } catch {
     return fallback;
   }
-  return path;
+  if (url.origin !== THIS_SITE) return fallback;
+  return url.pathname + url.search + url.hash;
 }

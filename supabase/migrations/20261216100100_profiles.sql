@@ -48,10 +48,20 @@ set search_path = ''
 as $$
 declare
   meta jsonb := coalesce(new.raw_user_meta_data, '{}'::jsonb);
+  chosen text := lower(nullif(meta ->> 'username', ''));
   base text;
   candidate text;
   attempts integer := 0;
 begin
+  -- A username picked on the sign-up form is kept exactly as typed when it's valid and free.
+  if chosen ~ '^[a-z0-9_]{3,20}$'
+     and not exists (select 1 from public.profiles p where p.username = chosen) then
+    candidate := chosen;
+  end if;
+
+  -- Otherwise (Google sign-ups, or the name was taken a moment ago) make one up from the name
+  -- or email: lowercase, odd characters turned into "_", at most 15 characters so there's
+  -- room for a "_1234" suffix if it's taken.
   base := lower(coalesce(
     nullif(meta ->> 'username', ''),
     nullif(meta ->> 'full_name', ''),
@@ -64,7 +74,7 @@ begin
     base := 'driver';
   end if;
 
-  candidate := base;
+  candidate := coalesce(candidate, base);
   while exists (select 1 from public.profiles p where p.username = candidate) loop
     attempts := attempts + 1;
     if attempts > 20 then
