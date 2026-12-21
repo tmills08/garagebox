@@ -34,8 +34,13 @@ export function createAdminClient() {
 
 /** True when the URL points at the local Supabase stack rather than a hosted project. */
 export function isLocalSupabase(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
-  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/.test(url);
+  // Compare the whole host name: a pattern match would also accept "localhost.example.com".
+  try {
+    const { hostname } = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+    return ["localhost", "127.0.0.1", "[::1]"].includes(hostname);
+  } catch {
+    return false;
+  }
 }
 
 /** Parses `--name value` and `--flag` style command-line arguments. */
