@@ -19,7 +19,7 @@ Next.js 16.5 with Cache Components on, and much of what you remember from Next 1
 
 ## Commands
 
-`npm run dev` · `npm run build` · `npm run lint` · `npm run typecheck` · `npm run format`
+`npm run dev` · `npm run build` · `npm run lint` · `npm run typecheck` · `npm test` · `npm run format`
 `npm run db:start` / `db:reset` / `db:types` · `npm run seed:vehicles` · `npm run seed:demo`
 
 ## How data flows (follow these patterns)
@@ -36,6 +36,9 @@ Next.js 16.5 with Cache Components on, and much of what you remember from Next 1
   (acts as the user, so row-level security applies). Writes happen in Server Actions.
 - **Saving a log**: the `save_ownership` Postgres function (one transaction for the log and its
   problem tags). Deleting: `delete from ownerships` via the session client (RLS limits it to the owner).
+  Data rules belong in the database, not only in the app: check constraints, the
+  `ownerships_check_dates` trigger, column grants (users can't set `user_id`/`created_at`).
+  Stats count one vote per owner.
 - **After a write**: call `updateTag()` for every affected tag, then `redirect()` last, outside
   `try/catch`. For logs, `tagsAfterLogChange({ modelYearId, modelId, userId })` in
   `src/lib/cache-tags.ts` lists them (on an edit that changes the car, also the old car's tags).

@@ -66,7 +66,7 @@ export function VehicleView({ vehicle }: { vehicle: VehicleSummary }) {
                 <Suspense fallback={<CommonProblemsSkeleton />}>
                   <CommonProblems
                     modelYearId={vehicle.modelYearId}
-                    logCount={vehicle.ratingCount}
+                    ownerCount={vehicle.ownerCount}
                   />
                 </Suspense>
               </section>

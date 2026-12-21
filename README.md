@@ -194,6 +194,12 @@ change it in Settings.
 4. Add the Vercel address to Supabase's Site URL and Redirect URLs (step 4 of the hosted setup),
    or sign-in links will point at localhost.
 
+Pages are cached, and saving a log refreshes the cached copies it affects. On Vercel that's
+handled for you. If you host it yourself on more than one server, each server keeps its own
+cache in memory, so a save refreshes only the server that handled it and the others catch up
+within a few minutes; to fix that, Next.js needs a shared cache (see "cacheHandlers" in the
+Next.js docs).
+
 ## Scripts
 
 | Command                        | What it does                                                                                                                                             |
@@ -209,6 +215,7 @@ change it in Settings.
 | `npm run seed:vehicles`        | Load makes, models and model-years from NHTSA. Flags: `-- --makes mazda,honda`, `-- --from 2010 --to 2015`, `-- --dry-run`, `-- --refresh`, `-- --prune` |
 | `npm run seed:demo`            | Add fictional users and reviews (local only). `-- --remove` deletes them                                                                                 |
 | `npx supabase test db`         | Run the database tests in `supabase/tests/` (security rules, stats, search)                                                                              |
+| `npm test`                     | Run the unit tests (the sign-in redirect check)                                                                                                          |
 
 ## How it's organised
 
@@ -247,6 +254,9 @@ Action that the database checks again with row-level security.
 - **Miles only**, and ownership dates by month.
 - **No password reset yet**: a forgotten password needs a new account (or a reset from the
   Supabase dashboard).
+- **No "resend confirmation email" yet** (hosted projects only, where confirmation is on): an
+  account that never confirms keeps its username. Delete it in the Supabase dashboard
+  (Authentication → Users) to free the name.
 - Not built yet, but the database leaves room for them: following people, lists,
   comments and likes, running-cost tracking, UK number-plate (DVLA/MOT) lookup, payments. See
   `docs/Plan.md` → "Room to grow".

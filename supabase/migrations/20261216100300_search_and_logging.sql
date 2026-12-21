@@ -30,6 +30,8 @@ join public.models m on m.id = my.model_id
 join public.makes mk on mk.id = m.make_id;
 
 -- How many owners reported each problem, per model-year (e.g. 2012 Ford Focus: Gearbox x 7).
+-- Counted in people, like model_years.owner_count, so "Rust: 2 of 3 owners" means just that even
+-- when someone logged two of the same model-year.
 create view public.model_year_problem_counts
 with (security_invoker = on) as
 select
@@ -37,17 +39,23 @@ select
   t.id as tag_id,
   t.slug,
   t.label,
-  count(*)::integer as report_count
+  count(distinct o.user_id)::integer as report_count
 from public.ownership_problems op
 join public.ownerships o on o.id = op.ownership_id
 join public.problem_tags t on t.id = op.tag_id
 group by o.model_year_id, t.id, t.slug, t.label;
 
--- How many ratings of each value a model-year has (for the rating bar chart).
+-- How many owners gave each star rating, per model-year (for the rating bar chart). Like the
+-- average on model_years, it's one vote per owner: someone who logged the same model-year twice
+-- counts once, with their average rounded to the nearest half star.
 create view public.model_year_rating_counts
 with (security_invoker = on) as
 select model_year_id, rating, count(*)::integer as rating_count
-from public.ownerships
+from (
+  select model_year_id, (round(avg(rating) * 2) / 2)::numeric(2, 1) as rating
+  from public.ownerships
+  group by model_year_id, user_id
+) per_owner
 group by model_year_id, rating;
 
 grant select on public.model_year_details, public.model_year_problem_counts, public.model_year_rating_counts
@@ -181,6 +189,8 @@ grant execute on function public.search_vehicles(text, integer) to anon, authent
 -- save_ownership(...) -> creates or updates a log AND its problem tags in one transaction,
 -- so you never end up with half a save. Runs as the signed-in user ("security invoker"),
 -- so all the RLS rules above still apply: you can only create/edit your own logs.
+-- The date rules live in a trigger on the table (ownerships_check_dates), so they also apply to
+-- anything that writes logs without this function.
 -- Leave out p_ownership_id to create a new log, or pass an existing id to update it.
 -- Optional arguments default to null, so the app can simply leave them out.
 -- -----------------------------------------------------------------------------
@@ -202,32 +212,22 @@ set search_path = ''
 as $$
 declare
   saved_id uuid;
-  vehicle_year smallint;
 begin
   if (select auth.uid()) is null then
     raise exception 'You need to be signed in to log a car.' using errcode = '28000';
   end if;
 
-  select my.year into vehicle_year from public.model_years my where my.id = p_model_year_id;
-  if vehicle_year is null then
+  if not exists (select 1 from public.model_years my where my.id = p_model_year_id) then
     raise exception 'That vehicle doesn''t exist.' using errcode = '22023';
   end if;
 
-  -- Sanity checks the app also makes, repeated here so no client can skip them.
-  if p_owned_from > current_date or p_owned_until > current_date then
-    raise exception 'Ownership dates can''t be in the future.' using errcode = '22023';
-  end if;
-  if p_owned_from < make_date(vehicle_year - 1, 1, 1) then
-    raise exception 'You can''t have owned a % model before %.', vehicle_year, vehicle_year - 1
-      using errcode = '22023';
-  end if;
-
   if p_ownership_id is null then
+    -- user_id isn't listed: its default is the signed-in user, and users can't set it anyway.
     insert into public.ownerships (
-      user_id, model_year_id, owned_from, owned_until, mileage_start, mileage_end, rating, review
+      model_year_id, owned_from, owned_until, mileage_start, mileage_end, rating, review
     ) values (
-      (select auth.uid()), p_model_year_id, p_owned_from, p_owned_until, p_mileage_start,
-      p_mileage_end, p_rating, nullif(trim(p_review), '')
+      p_model_year_id, p_owned_from, p_owned_until, p_mileage_start, p_mileage_end, p_rating,
+      nullif(trim(p_review), '')
     )
     returning id into saved_id;
   else

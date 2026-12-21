@@ -44,7 +44,8 @@ insert into public.problem_tags (slug, label, sort_order) values
 
 create table public.ownerships (
   id uuid primary key default gen_random_uuid(),
-  -- Defaults to whoever is signed in, and RLS (below) makes sure nobody can log as someone else.
+  -- Always whoever is signed in: users can't fill this in themselves (see the grants at the
+  -- bottom), and RLS double-checks it.
   user_id uuid not null default auth.uid() references public.profiles (id) on delete cascade,
   model_year_id bigint not null references public.model_years (id) on delete restrict,
   owned_from date not null,              -- the app stores the 1st of the month you picked
@@ -53,7 +54,8 @@ create table public.ownerships (
   mileage_end integer check (mileage_end between 0 and 2000000),      -- when sold, or latest reading
   -- 1 to 5 stars in half-star steps: 1, 1.5, 2 ... 5
   rating numeric(2, 1) not null check (rating between 1 and 5 and rating * 2 = floor(rating * 2)),
-  review text check (char_length(review) <= 10000),
+  -- null = a rating without a written review. Never blank: the app turns "   " into null.
+  review text check (char_length(review) <= 10000 and btrim(review) <> ''),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint ownerships_dates_in_order check (owned_until is null or owned_until >= owned_from),
@@ -72,6 +74,35 @@ create trigger ownerships_set_updated_at
   before update on public.ownerships
   for each row execute function public.set_updated_at();
 
+-- Date rules that hold however a log is written: through the app (save_ownership), a script,
+-- or someone calling the API directly with their own login. The messages are shown to people.
+create or replace function public.ownerships_check_dates()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+declare
+  vehicle_year smallint;
+begin
+  if new.owned_from > current_date or new.owned_until > current_date then
+    raise exception 'Ownership dates can''t be in the future.' using errcode = '22023';
+  end if;
+
+  -- A 2014 model can go on sale during 2013, so a year early is fine; earlier than that isn't.
+  select my.year into vehicle_year from public.model_years my where my.id = new.model_year_id;
+  if new.owned_from < make_date(vehicle_year - 1, 1, 1) then
+    raise exception 'You can''t have owned a % model before %.', vehicle_year, vehicle_year - 1
+      using errcode = '22023';
+  end if;
+
+  return new;
+end;
+$$;
+
+create trigger ownerships_check_dates
+  before insert or update of model_year_id, owned_from, owned_until on public.ownerships
+  for each row execute function public.ownerships_check_dates();
+
 -- Which problems an owner ran into. A join table: one row per (ownership, tag).
 create table public.ownership_problems (
   ownership_id uuid not null references public.ownerships (id) on delete cascade,
@@ -86,11 +117,13 @@ create index ownership_problems_tag_id_idx on public.ownership_problems (tag_id)
 -- -----------------------------------------------------------------------------
 -- Instead of re-counting every review on every page view, each model-year row stores its stats,
 -- and a trigger recalculates them whenever a log for that model-year is added, edited or deleted.
+-- One vote per owner: someone who logged two 2014 MX-5s counts once, with the average of their
+-- two ratings, so nobody can push a car up the rankings by logging it over and over.
 alter table public.model_years
-  add column rating_count integer not null default 0,
-  add column rating_avg numeric(3, 2),
-  add column owner_count integer not null default 0,
-  add column review_count integer not null default 0,
+  add column rating_count integer not null default 0,   -- owners who rated it (one vote each)
+  add column rating_avg numeric(3, 2),                  -- the average of those votes
+  add column owner_count integer not null default 0,    -- different people who logged it
+  add column review_count integer not null default 0,   -- logs with a written review
   -- Used to rank "highest rated": a weighted average that pretends every car starts with two
   -- 3-star ratings, so one lone 5-star review can't beat twenty 4.5-star ones.
   add column rating_score numeric(4, 3) generated always as (
@@ -110,15 +143,21 @@ begin
   -- overwriting each other's counts.
   perform 1 from public.model_years where id = target_model_year_id for update;
 
+  -- Every log has a rating, so today the number of votes equals the number of owners. They're
+  -- separate columns so that ratings could become optional later without changing the pages.
   update public.model_years
   set (rating_count, rating_avg, owner_count, review_count) = (
     select
+      count(per_owner.rating)::integer,
+      round(avg(per_owner.rating), 2),
       count(*)::integer,
-      round(avg(o.rating), 2),
-      count(distinct o.user_id)::integer,
-      (count(*) filter (where coalesce(trim(o.review), '') <> ''))::integer
-    from public.ownerships o
-    where o.model_year_id = target_model_year_id
+      coalesce(sum(per_owner.reviews), 0)::integer
+    from (
+      select o.user_id, avg(o.rating) as rating, count(o.review) as reviews
+      from public.ownerships o
+      where o.model_year_id = target_model_year_id
+      group by o.user_id
+    ) per_owner
   )
   where id = target_model_year_id;
 end;
@@ -151,6 +190,7 @@ create trigger ownerships_refresh_stats
 
 revoke execute on function public.refresh_model_year_stats(bigint) from public, anon, authenticated;
 revoke execute on function public.ownerships_refresh_stats() from public, anon, authenticated;
+revoke execute on function public.ownerships_check_dates() from public, anon, authenticated;
 
 -- -----------------------------------------------------------------------------
 -- Row-level security: everyone can read logs, only the owner can change them
@@ -197,6 +237,12 @@ create policy "Users can remove problems from their own logs" on public.ownershi
 
 revoke all on public.problem_tags, public.ownerships, public.ownership_problems from anon, authenticated;
 grant select on public.problem_tags, public.ownerships, public.ownership_problems to anon, authenticated;
-grant insert, update, delete on public.ownerships to authenticated;
+-- Signed-in users may write only the parts of a log they fill in on the form. The database sets
+-- the rest: id, user_id (always you), created_at (it decides the "Recently logged" order, so
+-- nobody can pin their log to the top) and updated_at.
+grant insert (model_year_id, owned_from, owned_until, mileage_start, mileage_end, rating, review),
+      update (model_year_id, owned_from, owned_until, mileage_start, mileage_end, rating, review)
+  on public.ownerships to authenticated;
+grant delete on public.ownerships to authenticated;
 grant insert, delete on public.ownership_problems to authenticated;
 grant all on public.problem_tags, public.ownerships, public.ownership_problems to service_role;

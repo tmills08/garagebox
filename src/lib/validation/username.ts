@@ -6,7 +6,10 @@ import { z } from "zod";
  */
 export const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
 
-/** Names that would look official or clash with pages. */
+/**
+ * Names that would look official or clash with pages. The database refuses the same names
+ * (public.is_reserved_username in the profiles migration): keep the two lists the same.
+ */
 const RESERVED = new Set([
   "admin",
   "api",

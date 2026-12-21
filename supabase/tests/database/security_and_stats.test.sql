@@ -10,7 +10,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(50);
 
 -- ---------------------------------------------------------------------------------------------
 -- Fixture: a made-up make, so the tests never clash with the real (seeded) catalogue.
@@ -25,25 +25,36 @@ insert into public.model_years (model_id, year)
   cross join generate_series(2012, 2016) as y
   where mk.slug = 'zorvex-test';
 
--- The 2014 Sprite's id, readable by every role in this session.
+-- The 2014 and 2015 Sprites' ids, readable by every role in this session.
 create temporary table fixture on commit drop as
-  select my.id as sprite_2014
+  select
+    max(my.id) filter (where my.year = 2014) as sprite_2014,
+    max(my.id) filter (where my.year = 2015) as sprite_2015
   from public.model_years my
   join public.models m on m.id = my.model_id
   join public.makes mk on mk.id = m.make_id
-  where mk.slug = 'zorvex-test' and my.year = 2014;
+  where mk.slug = 'zorvex-test';
 grant select on fixture to public;
 
 -- Creating users in auth.users fires the trigger that makes their profiles.
-insert into auth.users (id, email, raw_user_meta_data, aud, role) values
+-- raw_user_meta_data is what the browser sent with the sign-up (or Google's profile);
+-- raw_app_meta_data is set by Supabase itself and says how they signed up.
+insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data, aud, role) values
   ('aaaaaaaa-0000-4000-8000-000000000001', 'mel.test@example.com',
-   '{"username":"test_mel","display_name":"Mel"}', 'authenticated', 'authenticated'),
+   '{"username":"test_mel","display_name":"Mel"}', '{"provider":"email"}',
+   'authenticated', 'authenticated'),
   ('aaaaaaaa-0000-4000-8000-000000000002', 'dave.test@example.com',
-   '{"full_name":"Dave Tester"}', 'authenticated', 'authenticated'),
+   '{"full_name":"Dave Tester"}', '{"provider":"email"}', 'authenticated', 'authenticated'),
   ('aaaaaaaa-0000-4000-8000-000000000003', 'copycat.test@example.com',
-   '{"username":"test_mel"}', 'authenticated', 'authenticated'),
+   '{"username":"test_mel"}', '{"provider":"email"}', 'authenticated', 'authenticated'),
   ('aaaaaaaa-0000-4000-8000-000000000004', 'long.test@example.com',
-   '{"username":"_a_long_username_20c"}', 'authenticated', 'authenticated');
+   '{"username":"_a_long_username_20c"}', '{"provider":"email"}', 'authenticated', 'authenticated'),
+  ('aaaaaaaa-0000-4000-8000-000000000005', 'sneaky.test@example.com',
+   '{"username":"admin","avatar_url":"https://tracker.example/pixel.gif"}', '{"provider":"email"}',
+   'authenticated', 'authenticated'),
+  ('aaaaaaaa-0000-4000-8000-000000000006', 'gina.test@example.com',
+   '{"full_name":"Gina Google","avatar_url":"https://lh3.googleusercontent.com/a/test-photo=s96-c"}',
+   '{"provider":"google"}', 'authenticated', 'authenticated');
 
 -- ---------------------------------------------------------------------------------------------
 -- Sign-up trigger
@@ -67,6 +78,21 @@ select is(
   (select username from public.profiles where id = 'aaaaaaaa-0000-4000-8000-000000000004'),
   '_a_long_username_20c',
   'a valid chosen username is kept exactly, even at 20 characters with underscores'
+);
+select matches(
+  (select username from public.profiles where id = 'aaaaaaaa-0000-4000-8000-000000000005'),
+  '^admin_[0-9]{4}$',
+  'a reserved username sent straight to the API gets a number added, like a taken one'
+);
+select is(
+  (select avatar_url from public.profiles where id = 'aaaaaaaa-0000-4000-8000-000000000005'),
+  null,
+  'a picture address sent with an email sign-up is ignored'
+);
+select is(
+  (select avatar_url from public.profiles where id = 'aaaaaaaa-0000-4000-8000-000000000006'),
+  'https://lh3.googleusercontent.com/a/test-photo=s96-c',
+  'a Google sign-up keeps the Google profile photo'
 );
 
 -- ---------------------------------------------------------------------------------------------
@@ -129,6 +155,44 @@ select throws_ok(
   '42501', null,
   'but only the columns users are allowed to change'
 );
+select throws_ok(
+  $$ update public.profiles set username = 'admin'
+     where id = 'aaaaaaaa-0000-4000-8000-000000000001' $$,
+  '23514', null,
+  'the database refuses reserved usernames too'
+);
+
+-- Writing to the table directly (as the API allows) instead of through save_ownership.
+select throws_ok(
+  $$ update public.ownerships set created_at = '2099-01-01'
+     where user_id = 'aaaaaaaa-0000-4000-8000-000000000001' $$,
+  '42501', null,
+  'users cannot change when a log was created (it decides the "Recently logged" order)'
+);
+select throws_ok(
+  $$ insert into public.ownerships (model_year_id, owned_from, rating, created_at)
+     values ((select sprite_2014 from fixture), '2016-01-01', 4, '2099-01-01') $$,
+  '42501', null,
+  'or pick it for a new log'
+);
+select throws_ok(
+  $$ insert into public.ownerships (model_year_id, owned_from, rating)
+     values ((select sprite_2014 from fixture), '2099-01-01', 4) $$,
+  '22023', 'Ownership dates can''t be in the future.',
+  'the date rules also apply to logs written without save_ownership'
+);
+select throws_ok(
+  $$ update public.ownerships set owned_from = '2001-01-01'
+     where user_id = 'aaaaaaaa-0000-4000-8000-000000000001' $$,
+  '22023', 'You can''t have owned a 2014 model before 2013.',
+  'and to edits'
+);
+select throws_ok(
+  $$ update public.ownerships set review = '   '
+     where user_id = 'aaaaaaaa-0000-4000-8000-000000000001' $$,
+  '23514', null,
+  'a written review cannot be blank'
+);
 reset role;
 
 -- ---------------------------------------------------------------------------------------------
@@ -174,7 +238,7 @@ select throws_ok(
      values ('aaaaaaaa-0000-4000-8000-000000000001', (select sprite_2014 from fixture),
              '2015-01-01', 1) $$,
   '42501', null,
-  'Dave cannot write a log pretending to be Mel'
+  'Dave cannot write a log as Mel (nobody can choose a log''s user_id)'
 );
 select throws_ok(
   $$ insert into public.ownership_problems (ownership_id, tag_id)
@@ -206,6 +270,17 @@ select isnt(
   ),
   null,
   'Dave can log the same car himself'
+);
+select lives_ok(
+  $$ select public.save_ownership(p_model_year_id => (select sprite_2015 from fixture),
+       p_owned_from => '2015-06-01', p_owned_until => '2017-01-01', p_rating => 5,
+       p_problem_slugs => '{rust}') $$,
+  'Dave logs a 2015 Sprite'
+);
+select lives_ok(
+  $$ select public.save_ownership(p_model_year_id => (select sprite_2015 from fixture),
+       p_owned_from => '2018-02-01', p_rating => 1, p_problem_slugs => '{rust}') $$,
+  'and later a second 2015 Sprite'
 );
 reset role;
 
@@ -281,6 +356,30 @@ select is(
    where model_year_id = (select sprite_2014 from fixture) and slug = 'rust'),
   1,
   'problem counts show how many owners reported each problem'
+);
+
+-- Dave's two 2015 Sprites (5 stars and 1 star) are one owner, so one vote: the average, 3.
+select is(
+  (select rating_count from public.model_years where id = (select sprite_2015 from fixture)),
+  1,
+  'two logs of the same model-year by one owner count as one vote'
+);
+select is(
+  (select rating_avg from public.model_years where id = (select sprite_2015 from fixture)),
+  3.00,
+  'and that vote is the average of their ratings'
+);
+select results_eq(
+  $$ select rating::text, rating_count from public.model_year_rating_counts
+     where model_year_id = (select sprite_2015 from fixture) $$,
+  $$ values ('3.0', 1) $$,
+  'the rating chart counts one vote per owner as well'
+);
+select is(
+  (select report_count::int from public.model_year_problem_counts
+   where model_year_id = (select sprite_2015 from fixture) and slug = 'rust'),
+  1,
+  'a problem reported on both of one owner''s cars counts as one owner'
 );
 
 -- ---------------------------------------------------------------------------------------------

@@ -16,5 +16,8 @@ succeeds or nothing does.
 the [[Architecture/Security|row-level security]] rules still apply. Trying to update someone
 else's log simply finds nothing ("Log not found").
 
-**Bonus:** it repeats the key checks (no future dates, can't own a 2014 car before 2013), so the
-rules hold even if a future mobile app forgets them.
+**Where the rules live:** the date rules (no future dates, can't own a 2014 car before 2013) are
+a trigger on the `ownerships` table rather than inside this function, and signed-in users may
+only write the columns the form fills in. So the rules hold however a log is written: through
+this function, a script, a future mobile app, or someone calling the API directly with their
+own login ([[Architecture/Security]]).

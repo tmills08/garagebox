@@ -84,18 +84,31 @@ export async function getRecentLogs(limit = 12): Promise<OwnershipLog[]> {
   return data.map(toOwnershipLog);
 }
 
-/** Every log of one model-year, newest first (vehicle page). */
+/**
+ * The logs of one model-year for its vehicle page: written reviews first (they have the most to
+ * tell a buyer), then rating-only logs, each newest first. They're fetched as two lists so a car
+ * with hundreds of quick ratings can never push its written reviews off the page.
+ */
 export async function getLogsForModelYear(modelYearId: number): Promise<OwnershipLog[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag(cacheTags.modelYear(modelYearId));
 
-  const { data, error } = await ownershipLogQuery()
-    .eq("model_year_id", modelYearId)
-    .order("created_at", { ascending: false })
-    .limit(200);
-  if (error) throw new Error(`Couldn't load reviews: ${error.message}`);
-  return data.map(toOwnershipLog);
+  const [written, ratingOnly] = await Promise.all([
+    ownershipLogQuery()
+      .eq("model_year_id", modelYearId)
+      .not("review", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(200),
+    ownershipLogQuery()
+      .eq("model_year_id", modelYearId)
+      .is("review", null)
+      .order("created_at", { ascending: false })
+      .limit(100),
+  ]);
+  if (written.error) throw new Error(`Couldn't load reviews: ${written.error.message}`);
+  if (ratingOnly.error) throw new Error(`Couldn't load ratings: ${ratingOnly.error.message}`);
+  return [...written.data, ...ratingOnly.data].map(toOwnershipLog);
 }
 
 /** Every log by one user, most recently acquired first (garage page). */

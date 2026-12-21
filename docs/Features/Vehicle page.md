@@ -23,9 +23,10 @@ are in [[Features/Search and vehicle pages]].
 - Until the car has at least one log, the hero leaves out the owners and reviews numbers (a row
   of zeros says nothing the "No ratings yet" doesn't), and the ratings and problems sections are
   left out too. "Other years" is left out for a model sold for a single year.
-- Both numbers in "3 of 5 owners" count logs: the 5 is the car's `rating_count`, because every
-  log has a rating. Someone who logged two of the same model-year counts twice in each, so the
-  share can never pass 100%.
+- Both numbers in "3 of 5 owners" count people: the 5 is the car's `owner_count`, and the 3 is
+  how many of those owners reported the problem. Someone who logged two of the same model-year
+  counts once in each, just as they get one vote in the average
+  ([[Decisions/Stats stored on model_years]]).
 - The browser tab says "2014 Mazda MX-5 reviews · Garagebox". The description mentions the rating
   and how many owners, or invites the first log if there are none.
 

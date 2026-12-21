@@ -6,20 +6,12 @@ import { buttonClasses } from "@/components/ui/button";
 import { getLogsForModelYear } from "@/lib/data/ownerships";
 import { vehicleName } from "@/lib/format";
 import { routes } from "@/lib/routes";
-import type { OwnershipLog, VehicleSummary } from "@/lib/types";
+import type { VehicleSummary } from "@/lib/types";
 
 /**
- * Logs with a written review first (they have the most to tell a buyer), then the rating-only
- * ones. getLogsForModelYear returns newest first, and filter() keeps that order in each group.
- */
-function writtenReviewsFirst(logs: OwnershipLog[]): OwnershipLog[] {
-  return [...logs.filter((log) => log.review), ...logs.filter((log) => !log.review)];
-}
-
-/**
- * Every owner's log of this model-year (cached data, tagged model-year:<id>). The "Edit log"
- * button on your own review is the only per-visitor part, and EditLogLink keeps that in its own
- * <Suspense>, so the list itself is the same for everyone.
+ * Every owner's log of this model-year (cached data, tagged model-year:<id>), written reviews
+ * first. The "Edit log" button on your own review is the only per-visitor part, and EditLogLink
+ * keeps that in its own <Suspense>, so the list itself is the same for everyone.
  */
 export async function VehicleReviews({ vehicle }: { vehicle: VehicleSummary }) {
   const logs = await getLogsForModelYear(vehicle.modelYearId);
@@ -42,7 +34,7 @@ export async function VehicleReviews({ vehicle }: { vehicle: VehicleSummary }) {
 
   return (
     <div className="divide-y divide-ink-800">
-      {writtenReviewsFirst(logs).map((log) => (
+      {logs.map((log) => (
         <ReviewCard
           key={log.id}
           log={log}

@@ -28,8 +28,9 @@ anyone can rebuild the exact same database with `npx supabase db reset` (local) 
 - Supabase Auth stores private account data in `auth.users` (email, password hash). The app
   never reads that table; it reads `profiles`, the **public** side of an account.
 - A trigger (`handle_new_user`) creates the profile at sign-up. The username comes from the
-  sign-up form, or from the Google name / email; a number is added if it's taken.
-- Usernames: 3–20 characters, `a-z 0-9 _`, unique; they're used in URLs: `/garage/miata_mel`.
+  sign-up form, or from the Google name / email; a number is added if it's taken or reserved.
+- Usernames: 3–20 characters, `a-z 0-9 _`, unique, not reserved (`is_reserved_username`); they're
+  used in URLs: `/garage/miata_mel`.
 
 ## 3. Ownerships: `20261216100200_ownerships.sql`
 
@@ -41,17 +42,21 @@ anyone can rebuild the exact same database with `npx supabase db reset` (local) 
 
 - `owned_until = null` means "I still own it": that's how the garage splits current vs past cars.
 - `mileage_end` is the mileage when sold, or the latest reading if still owned.
+- `review = null` means a rating without words; a review is never blank.
+- A trigger (`ownerships_check_dates`) rejects dates in the future and dates before the model
+  could have been bought, however the log is written. Users can only write the columns the form
+  fills in; `user_id` and `created_at` are set by the database ([[Architecture/Security]]).
 - Stats on `model_years` (`rating_count`, `rating_avg`, `owner_count`, `review_count`,
   `rating_score`) are recalculated by a trigger after every insert / update / delete on
-  `ownerships`. See [[Decisions/Stats stored on model_years]].
+  `ownerships`, with one vote per owner. See [[Decisions/Stats stored on model_years]].
 
 ## 4. Functions and views: `20261216100300_search_and_logging.sql`
 
 | Name                        | Kind     | Used for                                                                                 |
 | --------------------------- | -------- | ---------------------------------------------------------------------------------------- |
 | `model_year_details`        | view     | flat "2014 · Mazda · MX-5 + stats" rows for cards and vehicle pages                      |
-| `model_year_problem_counts` | view     | "Gearbox: reported by 7 owners" on a vehicle page                                        |
-| `model_year_rating_counts`  | view     | the rating bar chart on a vehicle page                                                   |
+| `model_year_problem_counts` | view     | "Gearbox: reported by 7 owners" on a vehicle page (counts people, not logs)              |
+| `model_year_rating_counts`  | view     | the rating bar chart on a vehicle page (one vote per owner)                              |
 | `search_vehicles(query)`    | function | the search box ([[Decisions/Search in Postgres]])                                        |
 | `save_ownership(...)`       | function | saving a log + its problem tags together ([[Decisions/Saving a log in one transaction]]) |
 

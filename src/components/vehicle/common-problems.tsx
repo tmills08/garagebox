@@ -5,28 +5,28 @@ import { formatNumber, pluralize } from "@/lib/format";
 /** The problems owners reported for one model-year (cached data, tagged model-year:<id>). */
 export async function CommonProblems({
   modelYearId,
-  logCount,
+  ownerCount,
 }: {
   modelYearId: number;
-  logCount: number;
+  ownerCount: number;
 }) {
   const problems = await getProblemCounts(modelYearId);
-  return <ProblemList problems={problems} logCount={logCount} />;
+  return <ProblemList problems={problems} ownerCount={ownerCount} />;
 }
 
 /**
  * "Rust · 3 of 5 owners", most reported first, each with a thin bar showing the share.
  *
- * `logCount` is how many logs the car has. Problems are counted per log as well, so the share
- * can't pass 100%: someone who logged two of the same car counts twice in both numbers.
+ * Both numbers count people: `ownerCount` is how many different people logged the car, and each
+ * problem's count is how many of them reported it (someone who logged two counts once).
  */
 export function ProblemList({
   problems,
-  logCount,
+  ownerCount,
   className,
 }: {
   problems: ProblemCount[];
-  logCount: number;
+  ownerCount: number;
   className?: string;
 }) {
   if (problems.length === 0) {
@@ -42,7 +42,7 @@ export function ProblemList({
       {problems.map((problem) => {
         // The two numbers come from separate cache entries that refresh together; if they ever
         // disagree for a moment, still never draw more than a full bar.
-        const outOf = Math.max(logCount, problem.count);
+        const outOf = Math.max(ownerCount, problem.count);
         return (
           <li key={problem.slug}>
             <p className="flex items-baseline justify-between gap-3 text-sm">

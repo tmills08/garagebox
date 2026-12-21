@@ -82,7 +82,8 @@ sequenceDiagram
   `model_years` inside that same transaction ([[Decisions/Stats stored on model_years]]), so the
   car page is right the moment it reloads.
 - Errors from the function: `22023` carries a message written for people ("Ownership dates can't
-  be in the future.") and is shown as is; `P0002` becomes "That log doesn't exist or isn't
+  be in the future.", raised by the `ownerships_check_dates` trigger on the table) and is shown
+  as is; `P0002` becomes "That log doesn't exist or isn't
   yours."; anything else gets a generic "We couldn't save your log" (and is logged on the server).
 - `redirect()` comes last, outside any `try/catch`, because it works by throwing.
 - **Deleting** (edit page): "Delete this log" asks "Yes, delete it" / "Cancel" first. The action
