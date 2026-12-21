@@ -184,18 +184,7 @@ function textField(formData: FormData, name: string): string {
  * otherwise `fallback`.
  */
 function destinationFrom(formData: FormData, fallback: string): string {
-  const path = safeNextPath(textField(formData, "next"), fallback);
-  // safeNextPath blocks "//evil.com", but browsers also drop tabs and newlines inside a URL and
-  // read "\" as "/", so "/\t/evil.com" would still leave the site. Resolve the path the way a
-  // browser would, and keep it only if it stays on this site.
-  const base = "http://garagebox.invalid";
-  try {
-    const url = new URL(path, base);
-    if (url.origin === base) return url.pathname + url.search + url.hash;
-  } catch {
-    // Not a usable URL: use the fallback.
-  }
-  return fallback;
+  return safeNextPath(textField(formData, "next"), fallback);
 }
 
 /**

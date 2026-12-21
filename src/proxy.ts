@@ -11,6 +11,7 @@ import { getSupabaseEnv } from "@/lib/supabase/env";
  *    page being rendered and the browser.
  * 2. Sends signed-out visitors to /login before they reach pages that need an account.
  *    (This is a convenience, not the real security: every action and RLS policy checks again.)
+ * 3. Rescues sign-ins that come back to the wrong address (see below).
  */
 const SIGNED_IN_ONLY = ["/log", "/settings"];
 const SIGNED_OUT_ONLY = ["/login", "/signup"];
@@ -20,6 +21,17 @@ function matches(pathname: string, prefixes: string[]) {
 }
 
 export async function proxy(request: NextRequest) {
+  const { pathname, search, searchParams } = request.nextUrl;
+
+  // If Supabase doesn't recognise the address it was asked to send someone back to (it isn't in
+  // the project's Redirect URLs), it sends them to the Site URL, our home page, with the sign-in
+  // code (or error) attached. Hand that on to /auth/callback so the sign-in still finishes.
+  if (pathname === "/" && (searchParams.has("code") || searchParams.has("error_description"))) {
+    const callback = request.nextUrl.clone();
+    callback.pathname = "/auth/callback";
+    return NextResponse.redirect(callback);
+  }
+
   let response = NextResponse.next({ request });
   const { url, key } = getSupabaseEnv();
 
@@ -45,7 +57,6 @@ export async function proxy(request: NextRequest) {
   // Don't put code between createServerClient and getClaims: this call is what refreshes.
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
-  const { pathname, search } = request.nextUrl;
 
   if (!signedIn && matches(pathname, SIGNED_IN_ONLY)) {
     return redirectKeepingCookies(request, response, "/login", { next: pathname + search });

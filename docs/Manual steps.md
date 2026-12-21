@@ -53,7 +53,4 @@ the README; this is the checklist.
 ## Nice to have later
 
 - [ ] A custom domain on Vercel (then update `NEXT_PUBLIC_SITE_URL` and the Supabase URLs).
-- [ ] Change the "Confirm signup" email template to link to
-      `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email`, so confirmation links
-      also work when opened in a different browser from the one used to sign up.
 - [ ] Real car photos: `models.image_url` / `model_years.image_url` are ready for them.

@@ -19,7 +19,8 @@ const THIS_SITE = "http://garagebox.invalid";
  *
  * The path is parsed the way a browser would parse it, because browsers quietly drop tabs and
  * line breaks from URLs and treat "\" like "/": "/\t/evil.com" looks like a path but a browser
- * reads it as "//evil.com". Checking the parsed result catches all of those tricks.
+ * reads it as "//evil.com". Checking the parsed result catches all of those tricks. The result
+ * is safe to put straight into a redirect.
  */
 export function safeNextPath(value: ParamValue, fallback = "/"): string {
   const path = firstParam(value);
@@ -32,5 +33,9 @@ export function safeNextPath(value: ParamValue, fallback = "/"): string {
     return fallback;
   }
   if (url.origin !== THIS_SITE) return fallback;
-  return url.pathname + url.search + url.hash;
+
+  // Tidying the path can also *create* a leading "//": "/.//evil.com" becomes "//evil.com",
+  // which a browser reads as another site. No real page here starts with two slashes.
+  const result = url.pathname + url.search + url.hash;
+  return result.startsWith("//") ? fallback : result;
 }

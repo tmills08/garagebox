@@ -110,8 +110,11 @@ Google gives Supabase a name, an email and a photo; Supabase stores them as user
 `handle_new_user` trigger then makes a username from the name (or the part of the email before
 the @): lower case, anything that isn't a letter, number or underscore becomes `_`, at most 15
 characters, at least 3 (otherwise `driver`). If that's taken it adds a number, for example
-`mel_turner_4821`. The display name comes from the Google name and the avatar from the Google
-photo. People can change their username later in Settings ([[Features/Profile and home]]).
+`mel_turner_4821`; reserved names such as `admin` get a number too. The display name comes from
+the Google name and the avatar from the Google photo. The avatar is only ever taken from a Google
+sign-in: what a browser sends along with an email sign-up could point anywhere, so it's ignored
+([[Architecture/Security]]). People can change their username later in Settings
+([[Features/Profile and home]]).
 
 ## Email confirmation
 
@@ -126,10 +129,12 @@ address, which proves the address is theirs.
   signs you in when the link is opened **in the same browser**. Opened anywhere else, the
   address is still confirmed, and the login page says so ("If you've just confirmed your email,
   log in below").
-- Optional, to make the link work in any browser: in the Supabase dashboard, change the
-  "Confirm signup" email template's link to
-  `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email&next=/log`. The
-  callback then calls `verifyOtp`, which needs no cookie.
+- That same-browser rule is deliberate. A link that worked in any browser (a "token hash" link)
+  could also be sent to someone else, and clicking it would sign _them_ in to the sender's
+  account without them noticing. So the callback only accepts the code.
+- An account that never confirms its email keeps its username, and there's no "send the email
+  again" button yet. If someone loses the email, they can sign up with another username, or you
+  can delete the unconfirmed user in the Supabase dashboard (Authentication → Users).
 - Supabase's built-in email service only sends a few emails an hour (and only to your team's
   addresses), so a real launch needs your own email (SMTP) provider. See [[Manual steps]].
 
@@ -138,15 +143,17 @@ address, which proves the address is theirs.
 It needs a Google Cloud OAuth client, then switching the provider on in Supabase (the local
 stack and the hosted project are set up separately). The hosted project must also list your
 site under Authentication → URL Configuration (Site URL, and `https://your-site/**` under
-Redirect URLs), otherwise Supabase refuses to send people back to `/auth/callback`. Step by
-step: [[Manual steps]].
+Redirect URLs). If an address is missing from Redirect URLs (a `www.` version, say), Supabase
+sends people to the Site URL instead, with the sign-in code attached; `src/proxy.ts` spots a
+code arriving on the home page and passes it to `/auth/callback`, so the sign-in still
+finishes, just on the home page. Step by step: [[Manual steps]].
 
 ## Safety notes
 
 - **No open redirects.** `next` comes from the URL, so a crafted link could try to bounce
   people to a look-alike site after they log in. Only paths on this site are accepted
-  (`safeNextPath` in `src/lib/url.ts`, plus a check in the actions and callback that the path
-  really stays on this site); anything else falls back to the default.
+  (`safeNextPath` in `src/lib/url.ts`, which reads the path the way a browser would; its unit
+  tests run with `npm test`); anything else falls back to the default.
 - **Two Supabase clients.** The username check uses the public client (the `profiles` table is
   public anyway); everything that signs someone in uses the session client, which reads and
   writes the login cookie. See [[Decisions/Two Supabase clients]].
