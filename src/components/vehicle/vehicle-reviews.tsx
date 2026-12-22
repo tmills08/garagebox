@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
+import { ExamplesNote } from "@/components/example-label";
 import { EditLogLink } from "@/components/owner-only";
 import { ReviewCard } from "@/components/review-card";
 import { buttonClasses } from "@/components/ui/button";
@@ -32,18 +33,29 @@ export async function VehicleReviews({ vehicle }: { vehicle: VehicleSummary }) {
     );
   }
 
+  const examples = logs.filter((log) => log.author.isDemo).length;
+
   return (
-    <div className="divide-y divide-ink-800">
-      {logs.map((log) => (
-        <ReviewCard
-          key={log.id}
-          log={log}
-          showVehicle={false}
-          actions={<EditLogLink logId={log.id} ownerId={log.author.id} />}
-          className="py-8 first:pt-0 last:pb-0"
-        />
-      ))}
-    </div>
+    <>
+      {examples > 0 && (
+        <ExamplesNote className="mb-8">
+          {examples === logs.length ? "All of these are" : `${examples} of these are`} made-up
+          examples from demo accounts, marked Example. They count towards this car&apos;s ratings
+          too, until real owners outnumber them.
+        </ExamplesNote>
+      )}
+      <div className="divide-y divide-ink-800">
+        {logs.map((log) => (
+          <ReviewCard
+            key={log.id}
+            log={log}
+            showVehicle={false}
+            actions={<EditLogLink logId={log.id} ownerId={log.author.id} />}
+            className="py-8 first:pt-0 last:pb-0"
+          />
+        ))}
+      </div>
+    </>
   );
 }
 

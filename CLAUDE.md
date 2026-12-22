@@ -69,7 +69,9 @@ Next.js 16.5 with Cache Components on, and much of what you remember from Next 1
   `layout/container.tsx`, `star-rating.tsx`, `car-poster.tsx`, `avatar.tsx`, `vehicle-card.tsx`,
   `review-card.tsx` (each review has `id="log-<id>"` for links), `problem-tags.tsx`,
   `section-heading.tsx`, `empty-state.tsx`, `owner-only.tsx` (`OwnerOnly`, `EditLogLink`: owner-only
-  controls that are safe in cached pages). Username rules: `src/lib/validation/username.ts`.
+  controls that are safe in cached pages), `example-label.tsx` (`ExampleLabel`, `ExamplesNote`:
+  demo content from `profiles.is_demo` must always be labelled as made up). Username rules:
+  `src/lib/validation/username.ts`.
 - Look: dark, editorial, generous spacing. Page titles in `font-display`, section headings via
   `SectionHeading`, stars front and centre. Mobile first: check layouts at 375px wide.
 - Formatting helpers in `src/lib/format.ts` (dates by month, miles, ratings). They never read

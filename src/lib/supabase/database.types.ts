@@ -290,6 +290,7 @@ export type Database = {
           created_at: string;
           display_name: string | null;
           id: string;
+          is_demo: boolean;
           location: string | null;
           updated_at: string;
           username: string;
@@ -301,6 +302,7 @@ export type Database = {
           created_at?: string;
           display_name?: string | null;
           id: string;
+          is_demo?: boolean;
           location?: string | null;
           updated_at?: string;
           username: string;
@@ -311,6 +313,7 @@ export type Database = {
           created_at?: string;
           display_name?: string | null;
           id?: string;
+          is_demo?: boolean;
           location?: string | null;
           updated_at?: string;
           username?: string;

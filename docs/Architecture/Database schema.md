@@ -62,6 +62,17 @@ anyone can rebuild the exact same database with `npx supabase db reset` (local) 
 
 The app calls functions with `supabase.rpc('search_vehicles', { query: 'mx5' })`.
 
+## 5. Demo accounts: `20261222100000_demo_accounts.sql`
+
+- Adds `profiles.is_demo`, true for the made-up people of the demo seed ([[Features/Demo data]]).
+  The app labels their reviews "Example" and their garages "Demo account", so visitors never take
+  a made-up review for a real owner's.
+- Users can't set it: they may update only the profile columns granted in migration 2, and this
+  isn't one of them. Only the seed script, with the secret key, sets it.
+- It's a separate migration, rather than an edit to migration 2, because migrations that a
+  database has already run are never run again: a change needs a new file. (The first four had
+  only ever run on local databases when this one was added.)
+
 ## Generated types
 
 `src/lib/supabase/database.types.ts` is generated from the live schema with `npm run db:types`

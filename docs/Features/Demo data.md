@@ -18,7 +18,8 @@ reports. Part of the v1 [[Plan]].
 
 - **13 demo accounts**, each `<username>@example.com` with the password `garagebox-demo`.
   `example.com` is reserved for examples, so these addresses can never belong to anyone.
-- **A profile** for each: display name, bio and location.
+- **A profile** for each: display name, bio and location, flagged `is_demo` so the app labels
+  it (next section).
 - **61 logs** of model-years from the catalogue: 16 cars still owned and 45 sold, each with
   dates, mileage and a half-star rating, most with problem tags, and all but 4 with a written
   review.
@@ -44,6 +45,20 @@ anyone else's account.
 
 The people are in `scripts/data/demo-users.ts`. Their cars and reviews are in
 `scripts/data/demo-reviews.ts`, with the rules for an entry at the top of the file.
+
+## How the app labels them
+
+Made-up reviews must never pass for real owners' experiences, so wherever they appear the app
+says so (`src/components/example-label.tsx`):
+
+- every demo review has an **Example** tag next to its stars
+- a demo garage says "Demo account: … is made up, and so are these cars and reviews"
+- a car page with demo reviews says how many of them are made up, and that they count towards
+  its ratings
+- the home page explains the tag while any of the newest logs are demo ones
+
+The labels come from `profiles.is_demo`, which only the seed script can set
+(migration 5 in [[Architecture/Database schema]]).
 
 ## Running it
 
@@ -128,11 +143,24 @@ unless you add `--remote`. Two reasons:
 
 - Every demo account has the same password, and it's written in this repo and in this note. On
   a hosted project, anyone who has read it could sign in as Mel or Dave and post as them.
-- The reviews are made up. On a real site they would sit next to real owners' reviews and
-  change real cars' ratings.
+- The reviews are made up. They're labelled, but on a real site they still change real cars'
+  ratings.
 
 Use `--remote` only for a throwaway or staging project where that's fine, and clear it
 afterwards with `npm run seed:demo -- --remove --remote`.
+
+## On the live site
+
+The live site has the demo data too, so visitors don't arrive at an empty site. That was a
+deliberate choice, made together with the labels above. It wasn't loaded with this script,
+because of the shared password: the same rows were copied over from a local database as SQL,
+with one change. Each demo account got a long random password that was never written down, so
+nobody can sign in as them.
+
+To take them off the live site, delete the `@example.com` users in the Supabase dashboard
+(Authentication → Users), or run `npm run seed:demo -- --remove --remote` with the live
+project's URL and secret key in `.env.local`. Deleting an account deletes its profile and logs,
+and the stats trigger recounts the ratings.
 
 ## Model-years with several owners
 

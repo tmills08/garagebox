@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
+import { ExamplesNote } from "@/components/example-label";
 import { OwnerOnly } from "@/components/owner-only";
 import { buttonClasses } from "@/components/ui/button";
 import type { Profile } from "@/lib/data/profiles";
@@ -61,6 +62,14 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
           <p className="mt-5 max-w-2xl text-[15px] leading-relaxed whitespace-pre-line text-ink-200">
             {profile.bio}
           </p>
+        )}
+
+        {profile.isDemo && (
+          <ExamplesNote className="mt-5">
+            <strong className="font-semibold text-ink-100">Demo account.</strong>{" "}
+            {profile.displayName} is made up, and so are these cars and reviews. They&apos;re here
+            to show how Garagebox works.
+          </ExamplesNote>
         )}
       </div>
     </header>

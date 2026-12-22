@@ -77,7 +77,8 @@ npm run seed:demo
 ```
 
 Every demo account uses the password `garagebox-demo` (for example
-`miata_mel@example.com`), so you can log in as one.
+`miata_mel@example.com`), so you can log in as one. The app tags their reviews "Example", so
+nobody takes them for real owners' experiences.
 
 Start the app and open <http://localhost:3000>:
 
@@ -138,8 +139,10 @@ Do this when you want the site online (the local stack is enough for development
    npm run seed:vehicles
    ```
 
-   The demo seed refuses to run against a hosted database unless you add `-- --remote`: fake
-   users don't belong in production.
+   The demo seed refuses to run against a hosted database unless you add `-- --remote`, because
+   every demo account shares a password that's published here. (The live Garagebox site does
+   show the labelled demo reviews, copied in with passwords nobody knows: see
+   [docs/Features/Demo data.md](docs/Features/Demo%20data.md).)
 
 4. **Auth settings** (dashboard → Authentication → URL Configuration): set **Site URL** to your
    live address (for example `https://garagebox.vercel.app`) and add

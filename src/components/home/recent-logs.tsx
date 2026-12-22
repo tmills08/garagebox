@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
+import { ExamplesNote } from "@/components/example-label";
 import { ReviewCard } from "@/components/review-card";
 import { buttonClasses } from "@/components/ui/button";
 import { getRecentLogs } from "@/lib/data/ownerships";
@@ -29,11 +30,20 @@ export async function RecentLogs() {
   }
 
   return (
-    <div className="grid gap-x-12 gap-y-12 lg:grid-cols-2">
-      {logs.map((log) => (
-        <ReviewCard key={log.id} log={log} clamp />
-      ))}
-    </div>
+    <>
+      {/* Explains the "Example" labels while any of the newest logs are demo ones. */}
+      {logs.some((log) => log.author.isDemo) && (
+        <ExamplesNote className="-mt-1 mb-8">
+          Garagebox is new, so reviews marked Example come from made-up demo accounts. They show how
+          things work, and they count towards the ratings below until real owners outnumber them.
+        </ExamplesNote>
+      )}
+      <div className="grid gap-x-12 gap-y-12 lg:grid-cols-2">
+        {logs.map((log) => (
+          <ReviewCard key={log.id} log={log} clamp />
+        ))}
+      </div>
+    </>
   );
 }
 

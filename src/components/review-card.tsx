@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar } from "@/components/avatar";
 import { CarPoster } from "@/components/car-poster";
+import { ExampleLabel } from "@/components/example-label";
 import { ProblemTagList } from "@/components/problem-tags";
 import { StarRating } from "@/components/star-rating";
 import { cn } from "@/lib/cn";
@@ -92,6 +93,8 @@ export function ReviewCard({
 
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-400">
           <StarRating rating={log.rating} size="md" />
+          {/* Shown even when the author isn't, so a demo review is never mistaken for a real one. */}
+          {author.isDemo && <ExampleLabel />}
           <span>
             {formatOwnershipPeriod(log.ownedFrom, log.ownedUntil)}
             {months !== null && months > 0 && (

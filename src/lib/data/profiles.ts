@@ -21,13 +21,16 @@ export type Profile = {
   location: string | null;
   avatarUrl: string | null;
   createdAt: string;
+  /** A made-up account from the demo seed: the garage says so. */
+  isDemo: boolean;
 };
 
-const PROFILE_COLUMNS = "id, username, display_name, bio, location, avatar_url, created_at";
+const PROFILE_COLUMNS =
+  "id, username, display_name, bio, location, avatar_url, created_at, is_demo";
 
 type ProfileRow = Pick<
   Tables<"profiles">,
-  "id" | "username" | "display_name" | "bio" | "location" | "avatar_url" | "created_at"
+  "id" | "username" | "display_name" | "bio" | "location" | "avatar_url" | "created_at" | "is_demo"
 >;
 
 function toProfile(row: ProfileRow): Profile {
@@ -39,6 +42,7 @@ function toProfile(row: ProfileRow): Profile {
     location: row.location,
     avatarUrl: row.avatar_url,
     createdAt: row.created_at,
+    isDemo: row.is_demo,
   };
 }
 

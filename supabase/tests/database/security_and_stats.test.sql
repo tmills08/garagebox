@@ -10,7 +10,7 @@
 
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(50);
+select plan(52);
 
 -- ---------------------------------------------------------------------------------------------
 -- Fixture: a made-up make, so the tests never clash with the real (seeded) catalogue.
@@ -94,6 +94,12 @@ select is(
   'https://lh3.googleusercontent.com/a/test-photo=s96-c',
   'a Google sign-up keeps the Google profile photo'
 );
+select is(
+  (select count(*)::int from public.profiles
+   where is_demo and id::text like 'aaaaaaaa-0000-4000-8000-%'),
+  0,
+  'new accounts are never marked as demo accounts'
+);
 
 -- ---------------------------------------------------------------------------------------------
 -- As Mel
@@ -154,6 +160,12 @@ select throws_ok(
      where id = 'aaaaaaaa-0000-4000-8000-000000000001' $$,
   '42501', null,
   'but only the columns users are allowed to change'
+);
+select throws_ok(
+  $$ update public.profiles set is_demo = true
+     where id = 'aaaaaaaa-0000-4000-8000-000000000001' $$,
+  '42501', null,
+  'users cannot label their profile a made-up demo account (only the seed script can)'
 );
 select throws_ok(
   $$ update public.profiles set username = 'admin'

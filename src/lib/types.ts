@@ -36,6 +36,8 @@ export type Author = {
   username: string;
   displayName: string;
   avatarUrl: string | null;
+  /** A made-up account from the demo seed: its logs are labelled as examples. */
+  isDemo: boolean;
 };
 
 export type ProblemTag = { slug: string; label: string };

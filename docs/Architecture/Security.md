@@ -67,10 +67,12 @@ These hold however a row is written: through the app, a script, or a direct API 
 ## Tested
 
 The rules are tested in SQL by pretending to be different users (see
-[[Decisions/Index#Testing the rules|how]]); 50 checks in `supabase/tests/`. Confirmed:
+[[Decisions/Index#Testing the rules|how]]); 52 checks in `supabase/tests/`. Confirmed:
 
-- ✅ Mel can log a car and edit her bio; ❌ she can't change columns outside the allowed list,
-  pick a log's `created_at`, rename herself `admin`, or save a blank review.
+- ✅ Mel can log a car and edit her bio; ❌ she can't change columns outside the allowed list
+  (such as `avatar_url`, or `is_demo`, which labels a profile as made up), pick a log's
+  `created_at`, rename herself `admin`, or save a blank review.
+- ✅ New accounts are never demo accounts.
 - ❌ Dave can't edit, delete, re-tag or impersonate Mel's logs, or edit her profile.
 - ❌ Visitors (anon) can read but can't write anything, or call `save_ownership`.
 - ❌ Ratings like 4.3, dates in the future, or owning a 2014 car in 2010 are rejected, through

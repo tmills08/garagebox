@@ -17,7 +17,7 @@ import type { OwnershipLog, VehicleType } from "@/lib/types";
  */
 export const OWNERSHIP_LOG_SELECT = `
   id, owned_from, owned_until, mileage_start, mileage_end, rating, review, created_at,
-  author:profiles!inner ( id, username, display_name, avatar_url ),
+  author:profiles!inner ( id, username, display_name, avatar_url, is_demo ),
   model_year:model_years!inner (
     id, year, image_url, rating_avg, rating_count, owner_count, review_count,
     model:models!inner ( id, name, slug, vehicle_type, image_url, make:makes!inner ( name, slug ) )
@@ -48,6 +48,7 @@ export function toOwnershipLog(row: OwnershipLogRow): OwnershipLog {
       username: row.author.username,
       displayName: row.author.display_name ?? row.author.username,
       avatarUrl: row.author.avatar_url,
+      isDemo: row.author.is_demo,
     },
     vehicle: {
       modelYearId: modelYear.id,

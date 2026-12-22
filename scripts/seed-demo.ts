@@ -435,6 +435,7 @@ async function createAccount(supabase: AdminClient, user: DemoUser): Promise<str
 /**
  * Sets the public profile. The sign-up trigger has already made one, but it cuts usernames to
  * 15 characters and adds a number when a name is taken, so this sets exactly the chosen one.
+ * It also flags the profile as a demo, so the app labels their reviews as made-up examples.
  * An upsert (insert, or update if the row exists) also covers an account without a profile.
  */
 async function saveProfile(supabase: AdminClient, user: DemoUser, userId: string) {
@@ -445,6 +446,7 @@ async function saveProfile(supabase: AdminClient, user: DemoUser, userId: string
       display_name: user.displayName,
       bio: user.bio,
       location: user.location,
+      is_demo: true,
     },
     { onConflict: "id" },
   );
